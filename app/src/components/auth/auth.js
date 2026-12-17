@@ -7,6 +7,122 @@ import { auth } from '../../../shared/firebase';
 import styles from './auth.module.css';
 import { NEXT_PUBLIC_API_URL } from '../../../shared/api';
 
+const Login = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess(false);
+
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      console.log('User logged in:', userCredential.user);
+      setSuccess(true);
+    } catch (err) {
+      console.error('Error logging in:', err);
+      setError(err.message);
+    }
+  };
+
+  return (
+    <div>
+      <form className={styles.authForm} onSubmit={handleLogin}>
+        <label>Email:</label>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <label>Password:</label>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <button type="submit">Login</button>
+      </form>
+      {success && <p className={`${styles.authMessage} ${styles.success}`}>Login successful!</p>}
+      {error && <p className={`${styles.authMessage} ${styles.error}`}>{error}</p>}
+    </div>
+  );
+};
+
+const Signup = () => {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+
+  const handleSignup = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess(false);
+
+    try {
+      const response = await fetch(`${NEXT_PUBLIC_API_URL}/auth/signup`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email,
+          password: password,
+        }),
+      });
+
+      const data = await response.json();
+      console.log('API Response:', data);
+
+      if (!response.ok) {
+        setError(data.error || 'Failed to sign up in API');
+        return;
+      }
+
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      console.log('User signed up with Firebase:', userCredential.user);
+
+      setSuccess(true);
+      console.log('User created successfully:', userCredential.user);
+
+      router.push('/dashboard');
+    } catch (err) {
+      console.error('Error signing up:', err);
+      setError(err.message || 'Something went wrong');
+    }
+  };
+
+  return (
+    <div>
+      <form className={styles.authForm} onSubmit={handleSignup}>
+        <label>Email:</label>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <label>Password:</label>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <button type="submit">Sign Up</button>
+      </form>
+      {success && <p className={`${styles.authMessage} ${styles.success}`}>Sign up successful!</p>}
+      {error && <p className={`${styles.authMessage} ${styles.error}`}>{error}</p>}
+    </div>
+  );
+};
+
 const Auth = () => {
   const [user, setUser] = useState(null);
   const [showLogin, setShowLogin] = useState(true);
@@ -23,121 +139,6 @@ const Auth = () => {
 
     return () => unsubscribe();
   }, [router]);
-
-  const Login = () => {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState(false);
-
-    const handleLogin = async (e) => {
-      e.preventDefault();
-      setError('');
-      setSuccess(false);
-
-      try {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
-        console.log('User logged in:', userCredential.user);
-        setSuccess(true);
-      } catch (err) {
-        console.error('Error logging in:', err);
-        setError(err.message);
-      }
-    };
-
-    return (
-      <div>
-        <form className={styles.authForm} onSubmit={handleLogin}>
-          <label>Email:</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <label>Password:</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <button type="submit">Login</button>
-        </form>
-        {success && <p className={`${styles.authMessage} ${styles.success}`}>Login successful!</p>}
-        {error && <p className={`${styles.authMessage} ${styles.error}`}>{error}</p>}
-      </div>
-    );
-  };
-
-  const Signup = () => {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState(false);
-
-    const handleSignup = async (e) => {
-      e.preventDefault();
-      setError('');
-      setSuccess(false);
-
-      try {
-        const response = await fetch(`${NEXT_PUBLIC_API_URL}/auth/signup`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: email,
-            password: password,
-          }),
-        });
-
-        const data = await response.json();
-        console.log('API Response:', data);
-
-        if (!response.ok) {
-          setError(data.error || 'Failed to sign up in API');
-          return;
-        }
-
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        console.log('User signed up with Firebase:', userCredential.user);
-
-        setSuccess(true);
-        console.log('User created successfully:', userCredential.user);
-
-        router.push('/dashboard');
-      } catch (err) {
-        console.error('Error signing up:', err);
-        setError(err.message || 'Something went wrong');
-      }
-    };
-
-    return (
-      <div>
-        <form className={styles.authForm} onSubmit={handleSignup}>
-          <label>Email:</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <label>Password:</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <button type="submit">Sign Up</button>
-        </form>
-        {success && <p className={`${styles.authMessage} ${styles.success}`}>Sign up successful!</p>}
-        {error && <p className={`${styles.authMessage} ${styles.error}`}>{error}</p>}
-      </div>
-    );
-  };
 
   return (
     <div className={styles.authContainer}>
